@@ -44,7 +44,7 @@ Database names and passwords for Keycloak, Profiles, Facility, Appointments, and
 | facility-db | localhost:5434 | Facility PostgreSQL database. `001_init.sql` runs on an empty volume |
 | facility-api | http://localhost:5035 | Facility API. Logs to the MongoDB `facility` collection |
 | appointments-db | localhost:5436 | Appointments PostgreSQL database. `001_init.sql` runs on an empty volume |
-| appointments-api | http://localhost:5096 | Appointments API. Database settings come from `AppointmentsDb__*` |
+| appointments-api | http://localhost:5096 | Appointments API. Database settings come from `AppointmentsDb__*`. Logs to the MongoDB `appointments` collection |
 | logs-db | localhost:27017 | MongoDB database `MONGO_DB` |
 | logs-ui | http://localhost:8081 | Web UI for that MongoDB. No login |
 | inno-ui | `UI_URL` | Web UI. Nginx serves the built app and proxies `/profiles` and `/facility` |
@@ -53,11 +53,11 @@ Database names and passwords for Keycloak, Profiles, Facility, Appointments, and
 
 Long-running services have a healthcheck with 10 retries. Auth, Profiles, and Facility wait until the services they call are healthy. The UI image receives `AUTH_API_URL` and `PROFILES_API_URL` as `VITE_AUTH_API_URL` and `VITE_PROFILES_API_URL`.
 
-Auth, Profiles, and Facility listen on their public ports and forward `127.0.0.1:8080` to the `keycloak` container, so `KEYCLOAK_BASE_URL` can stay `http://localhost:8080` in the browser and inside those containers. Profiles calls Auth at `AUTH_API_INTERNAL_URL`. Appointments listens on `http://localhost:5096`, waits for `appointments-db`, and does not forward Keycloak. Compose passes `AppointmentsDb__Host`, `AppointmentsDb__Port`, `AppointmentsDb__Database`, `AppointmentsDb__Username`, and `AppointmentsDb__Password`. The API builds its Npgsql connection from those values.
+Auth, Profiles, Facility, and Appointments listen on their public ports and forward `127.0.0.1:8080` to the `keycloak` container, so `KEYCLOAK_BASE_URL` can stay `http://localhost:8080` in the browser and inside those containers. Profiles calls Auth at `AUTH_API_INTERNAL_URL`. Appointments listens on `http://localhost:5096` and waits for `appointments-db` and `keycloak`. Compose passes `AppointmentsDb__Host`, `AppointmentsDb__Port`, `AppointmentsDb__Database`, `AppointmentsDb__Username`, `AppointmentsDb__Password`, and the `Keycloak__*` settings. The API builds its Npgsql connection from the database values.
 
-Serilog writes BSON documents to `logs-db`, database `MONGO_DB`. The URL is defined once as `x-mongo-logs-url` and Auth, Profiles, and Facility receive it as `Serilog__WriteTo__0__Args__databaseUrl`. The collection name stays in each of those APIs' `appsettings.json`: `auth`, `profiles`, or `facility`.
+Serilog writes BSON documents to `logs-db`, database `MONGO_DB`. The URL is defined once as `x-mongo-logs-url` and Auth, Profiles, Facility, and Appointments receive it as `Serilog__WriteTo__0__Args__databaseUrl`. The collection name stays in each of those APIs' `appsettings.json`: `auth`, `profiles`, `facility`, or `appointments`.
 
-Host `dotnet run` does not read this `.env`. Point `ConnectionStrings:ProfilesDb` at `localhost:5433` and `ConnectionStrings:FacilityDb` at `localhost:5434`. Port 5432 is SonarQube. Appointments is started from Compose; its database settings are the `AppointmentsDb__*` variables on `appointments-api`.
+Host `dotnet run` does not read this `.env`. Point `ConnectionStrings:ProfilesDb` at `localhost:5433` and `ConnectionStrings:FacilityDb` at `localhost:5434`. Port 5432 is SonarQube. Appointments is started from Compose. Its database settings are the `AppointmentsDb__*` variables, and its Keycloak settings are the `Keycloak__*` variables, on `appointments-api`.
 
 ## Commands
 
@@ -75,7 +75,7 @@ docker compose down
 
 ## Logs
 
-Open http://localhost:8081, then the `logs` database. The collections are `auth`, `profiles`, and `facility`.
+Open http://localhost:8081, then the `logs` database. The collections are `auth`, `profiles`, `facility`, and `appointments`.
 
 From the shell:
 
