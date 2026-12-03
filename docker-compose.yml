@@ -327,9 +327,12 @@ services:
       Keycloak__Realm: ${KEYCLOAK_REALM}
       Keycloak__Audience: ${KEYCLOAK_CLIENT_ID}
       Keycloak__RequireHttpsMetadata: "false"
+      FacilityApi__BaseUrl: http://facility-api:5035
       Serilog__WriteTo__0__Args__databaseUrl: *mongo-logs-url
     depends_on:
       appointments-db:
+        condition: service_healthy
+      facility-api:
         condition: service_healthy
       keycloak:
         condition: service_healthy
